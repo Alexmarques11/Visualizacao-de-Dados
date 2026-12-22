@@ -1,5 +1,9 @@
 """
-grafo.py — Grafo LangGraph: gerar -> executar -> verificar cores -> auditar -> (corrigir)
+grafo.py — Grafo LangGraph
+
+Fase 1:  gerar -> executar -> verificar cores -> auditar -> (corrigir)
+Fase 2:  analisar pedido + escolher geometria -> gerar -> executar
+         -> verificar geometria -> verificar cores -> auditar -> (corrigir)
 """
 
 import os
@@ -16,6 +20,7 @@ from langgraph.graph import END, START, StateGraph
 
 from .agente_cor import criar_agente_cor
 from .auditoria_cor import auditar_cor
+from .geometria import criar_analisador, escolher_geometria, instrucao, verificar_geometria
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_TENTATIVAS = 3
@@ -34,12 +39,17 @@ class Estado(TypedDict, total=False):
     problemas: list[str]   #problemas do agente + da auditoria por regras
     tentativas: int
     aprovado: bool
+    analise: dict          #Fase 2: colunas e tarefa encontradas no pedido
+    geometria: str         #Fase 2: gráfico escolhido (ex.: "dot_plot")
+    motivo: str            #Fase 2: porque foi escolhido
+    problemas_geometria: list[str]  #Fase 2: o código não usou a geometria escolhida
     historico: list[dict]  #registo de todas as tentativas (para o relatório)
 
 # Cadeia LangChain do gerador:  prompt, LLM e texto
 PROMPT_SISTEMA = """És um especialista em visualização de dados que segue o livro
 "Fundamentals of Data Visualization" de Claus O. Wilke.
-Escreves scripts Python com pandas, matplotlib e seaborn.
+Escreves scripts Python com pandas, matplotlib e seaborn
+(e squarify ou statsmodels quando for preciso um treemap ou um mosaic plot).
 
 Regras obrigatórias do código:
 - Lê os dados com: df = pd.read_csv(DADOS, parse_dates=["Date"])
@@ -56,7 +66,7 @@ PROMPT_UTILIZADOR = """Colunas disponíveis no dataset (I Liga 2025/26, um jogo 
 {perfil}
 
 Pedido: {pedido}
-{feedback}"""
+{geometria}{feedback}"""
 
 PROMPT_FEEDBACK = """
 A tua tentativa anterior foi rejeitada.
@@ -92,16 +102,35 @@ def extrair_codigo(resposta: str) -> str:
     return (m.group(1) if m else resposta).strip()
 
 
+def texto_geometria(estado) -> str:
+    """Frase com a geometria escolhida, para o prompt do gerador (vazia na Fase 1)."""
+    g = estado.get("geometria", "")
+    if not g or g == "livre":
+        return ""
+    return (f"\nGeometria obrigatória: {instrucao(g)}.\n"
+            f"Motivo: {estado.get('motivo', '')}\n")
+
+
 #Nós do grafo
-def criar_grafo(llm, llm_cor=None):
+def criar_grafo(llm, llm_cor=None, com_geometria=False):
     """
-    llm     : modelo do gerador de código.
-    llm_cor : modelo do agente de cor (por omissão, o mesmo). Tem de aceitar imagens.
+    llm           : modelo do gerador de código.
+    llm_cor       : modelo do agente de cor (por omissão, o mesmo). Tem de aceitar imagens.
+    com_geometria : True na Fase 2, o grafo escolhe sozinho o tipo de gráfico.
     """
     verificar_cores_llm = criar_agente_cor(llm_cor or llm)
+    analisar_pedido = criar_analisador(llm)
     prompt = ChatPromptTemplate.from_messages(
         [("system", PROMPT_SISTEMA), ("human", PROMPT_UTILIZADOR)])
     cadeia_gerador = prompt | llm | StrOutputParser()
+
+    #Fase 2: lê o pedido e escolhe a geometria pela cardinalidade
+    def analisar(estado: Estado) -> Estado:
+        a = analisar_pedido(estado["pedido"], estado["perfil"], estado["perfil_txt"])
+        g = escolher_geometria(a["colunas"], a["tarefa"], estado["perfil"])
+        print(f"  [analisar] colunas={a['colunas']} tarefa={a['tarefa']}")
+        print(f"  [escolher_geometria] {g['geometria']}: {g['motivo']}")
+        return {"analise": a, "geometria": g["geometria"], "motivo": g["motivo"]}
 
     def gerar(estado: Estado) -> Estado:
         tentativa = estado.get("tentativas", 0) + 1
@@ -118,6 +147,7 @@ def criar_grafo(llm, llm_cor=None):
             resposta = cadeia_gerador.invoke({
                 "perfil": estado["perfil_txt"],
                 "pedido": estado["pedido"],
+                "geometria": texto_geometria(estado),
                 "feedback": feedback,
             })
             codigo = extrair_codigo(resposta)
@@ -126,6 +156,7 @@ def criar_grafo(llm, llm_cor=None):
             print(f"  [gerar] erro do LLM: {e}")
 
         return {"codigo": codigo, "tentativas": tentativa, "erro": "",
+                "problemas_geometria": [],
                 "verificacao": {}, "problemas": [], "aprovado": False}
 
     def executar(estado: Estado) -> Estado:
@@ -160,6 +191,13 @@ def criar_grafo(llm, llm_cor=None):
         print(f"  [executar] {'ok' if not erro else 'ERRO: ' + erro.splitlines()[0]}")
         return {"erro": erro}
 
+    #Fase 2: o código usou a geometria escolhida?
+    def verificar_geo(estado: Estado) -> Estado:
+        problemas = verificar_geometria(estado["codigo"], estado.get("geometria", ""))
+        if estado.get("geometria"):
+            print(f"  [verificar_geometria] {'ok' if not problemas else 'NÃO usou ' + estado['geometria']}")
+        return {"problemas_geometria": problemas}
+
     def verificar_cores(estado: Estado) -> Estado:
         v = verificar_cores_llm(estado["codigo"], estado["perfil_txt"], estado["figura"])
         if v["erro"]:
@@ -178,7 +216,7 @@ def criar_grafo(llm, llm_cor=None):
                          for m in v.get("mapeamentos", []) if m["coluna"]}
         regras = auditar_cor(estado["codigo"], estado["perfil"], classificacao)
         agente = [f"[Agente de cor] {p}" for p in v.get("problemas", [])]
-        problemas = agente + regras
+        problemas = estado.get("problemas_geometria", []) + agente + regras
 
         print(f"  [auditar] {'aprovado' if not problemas else f'{len(problemas)} problema(s)'}")
         for p in problemas:
@@ -192,6 +230,7 @@ def criar_grafo(llm, llm_cor=None):
             "codigo": estado["codigo"],
             "erro": estado.get("erro", ""),
             "verificacao": estado.get("verificacao", {}),
+            "geometria": estado.get("geometria", ""),
             "problemas": estado.get("problemas", []),
             "aprovado": estado.get("aprovado", False),
         }]
@@ -199,7 +238,7 @@ def criar_grafo(llm, llm_cor=None):
 
     #Decisões arestas condicionais
     def depois_de_executar(estado: Estado) -> str:
-        return "registar" if estado["erro"] else "verificar_cores"
+        return "registar" if estado["erro"] else "verificar_geometria"
 
     def depois_de_registar(estado: Estado) -> str:
         if estado.get("aprovado"):
@@ -211,16 +250,24 @@ def criar_grafo(llm, llm_cor=None):
 
     #Montagem do grafo
     g = StateGraph(Estado)
+    g.add_node("analisar", analisar)
     g.add_node("gerar", gerar)
     g.add_node("executar", executar)
+    g.add_node("verificar_geometria", verificar_geo)
     g.add_node("verificar_cores", verificar_cores)
     g.add_node("auditar", auditar)
     g.add_node("registar", registar)
 
-    g.add_edge(START, "gerar")
+    #Fase 2 começa por analisar o pedido; Fase 1 vai direto ao gerador
+    if com_geometria:
+        g.add_edge(START, "analisar")
+        g.add_edge("analisar", "gerar")
+    else:
+        g.add_edge(START, "gerar")
     g.add_edge("gerar", "executar")
     g.add_conditional_edges("executar", depois_de_executar,
-                            {"verificar_cores": "verificar_cores", "registar": "registar"})
+                            {"verificar_geometria": "verificar_geometria", "registar": "registar"})
+    g.add_edge("verificar_geometria", "verificar_cores")
     g.add_edge("verificar_cores", "auditar")
     g.add_edge("auditar", "registar")
     g.add_conditional_edges("registar", depois_de_registar,

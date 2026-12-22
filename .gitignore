@@ -1,7 +1,13 @@
+# Chave da API (nunca vai para o GitHub)
 .env
+
+# Ambiente virtual e cache do Python
+.venv/
+__pycache__/
+
+# Editores
 .vscode/
 .idea/
-node_modules/
-bin/
-obj/
+
+# Logs
 *.log

@@ -58,8 +58,8 @@ plt.rcParams.update({
 #Preparação
 def carregar() -> pd.DataFrame:
     df = pd.read_csv(DADOS, parse_dates=["Date"])
-    df["HomeTeam"] = df["HomeTeam"].map(NOMES)
-    df["AwayTeam"] = df["AwayTeam"].map(NOMES)
+    df["HomeTeam"] = df["HomeTeam"].replace(NOMES)
+    df["AwayTeam"] = df["AwayTeam"].replace(NOMES)
     return df
 
 

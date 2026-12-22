@@ -15,6 +15,17 @@ COLUNAS = [
     "AvgH", "AvgD", "AvgA",
 ]
 
+# Nomes das equipas em português (o CSV original usa nomes em inglês)
+NOMES = {
+    "Sp Lisbon": "Sporting", "Porto": "FC Porto", "Benfica": "Benfica",
+    "Sp Braga": "SC Braga", "Guimaraes": "Vitória SC", "Famalicao": "Famalicão",
+    "Gil Vicente": "Gil Vicente", "Moreirense": "Moreirense",
+    "Santa Clara": "Santa Clara", "Arouca": "Arouca", "Estoril": "Estoril",
+    "Casa Pia": "Casa Pia", "Rio Ave": "Rio Ave", "Nacional": "Nacional",
+    "Estrela": "Estrela Amadora", "Alverca": "Alverca", "Tondela": "Tondela",
+    "AVS": "AVS",
+}
+
 
 
 # Funções
@@ -26,6 +37,10 @@ def ler(caminho: Path) -> pd.DataFrame:
 def limpar(df: pd.DataFrame) -> pd.DataFrame:
     """Converte tipos e acrescenta variáveis derivadas úteis."""
     df["Date"] = pd.to_datetime(df["Date"], dayfirst=True)
+
+    # Nomes das equipas em português
+    df["HomeTeam"] = df["HomeTeam"].replace(NOMES)
+    df["AwayTeam"] = df["AwayTeam"].replace(NOMES)
 
     # Variáveis derivadas
     df["TotalGoals"] = df["FTHG"] + df["FTAG"]     

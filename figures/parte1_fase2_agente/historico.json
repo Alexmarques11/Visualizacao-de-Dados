@@ -1,0 +1,242 @@
+{
+  "pontos_por_resultado": {
+    "pedido": "Mostra quantos jogos terminaram em cada resultado (FTR).",
+    "aprovado": true,
+    "analise": {
+      "colunas": [
+        "FTR"
+      ],
+      "tarefa": "contagem",
+      "erro": ""
+    },
+    "geometria": "barras",
+    "motivo": "FTR tem 3 categorias (≤ 8): gráfico de barras.",
+    "tentativas": 1,
+    "historico": [
+      {
+        "tentativa": 1,
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Ler os dados\ndf = pd.read_data(DADOS, parse_dates=[\"Date\"]) if 'pd.read_data' in globals() else pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Configuração do estilo de acordo com os princípios de Claus O. Wilke\nplt.style.use(\"seaborn-v0_8-whitegrid\")\nfig, ax = plt.subplots(figsize=(6, 4.5))\n\n# Mapeamento das categorias de FTR para termos mais legíveis em português\ntraducoes_ftr = {\"H\": \"Vitória Casa\", \"D\": \"Empate\", \"A\": \"Vitória Fora\"}\ndf[\"FTR_Label\"] = df[\"FTR\"].map(traducoes_ftr)\n\n# Ordem lógica para as categorias\nordem = [\"Vitória Casa\", \"Empate\", \"Vitória Fora\"]\n\n# Paleta qualitativa minimalista (Wilke: cores consistentes para categorias)\npaleta = [\"#2b5c8f\", \"#7f7f7f\", \"#d95f02\"]\n\n# Gráfico de barras (countplot)\nsns.countplot(\n    data=df,\n    x=\"FTR_Label\",\n    order=ordem,\n    palette=paleta,\n    ax=ax,\n    edgecolor=\"none\"\n)\n\n# Garantir que o eixo Y começa em zero (regra obrigatória)\nax.set_ylim(bottom=0)\n\n# Rótulos e títulos claros em português\nax.set(\n    xlabel=\"Resultado Final do Jogo\",\n    ylabel=\"Número de Jogos\",\n    title=\"Distribuição dos Resultados Finais na I Liga\"\n)\n\n# Remover elementos desnecessários (top e right spines) para maior clareza visual\nsns.despine(top=True, right=True)\n\n# Ajustar layout\nplt.tight_layout()\n\n# Guardar figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "erro": "",
+        "verificacao": {
+          "mapeamentos": [
+            {
+              "coluna": "FTR_Label",
+              "paleta": "Azul, cinzento e Laranja (#2b5c8f, #7f7f7f, #d95f02)",
+              "tipo_paleta": "qualitativa"
+            }
+          ],
+          "adequado": true,
+          "problemas": [],
+          "erro": ""
+        },
+        "geometria": "barras",
+        "problemas": [],
+        "aprovado": true
+      }
+    ]
+  },
+  "golos_por_equipa": {
+    "pedido": "Compara o total de golos marcados em casa por cada equipa (HomeTeam, FTHG).",
+    "aprovado": true,
+    "analise": {
+      "colunas": [
+        "HomeTeam",
+        "FTHG"
+      ],
+      "tarefa": "comparar_valores",
+      "erro": ""
+    },
+    "geometria": "dot_plot",
+    "motivo": "HomeTeam tem 18 categorias (> 8): barras ficariam pesadas, por isso dot plot ordenado.",
+    "tentativas": 1,
+    "historico": [
+      {
+        "tentativa": 1,
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Calcular o total de golos marcados em casa por cada equipa\ngolos_casa = (\n    df.groupby(\"HomeTeam\")[\"FTHG\"].sum().reset_index(name=\"TotalGolosCasa\")\n)\n\n# Ordenar as equipas pelo total de golos (crescente para o dot plot ficar de baixo para cima ou descendente)\ngolos_casa = golos_casa.sort_values(by=\"TotalGolosCasa\", ascending=True)\n\n# Configurar o estilo visual inspirado em Claus O. Wilke\nsns.set_theme(style=\"whitegrid\", font=\"sans-serif\")\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# Paleta sequencial (uma cor única com tom forte para destacar os pontos)\ncor_principal = \"#2b5c8f\"\n\n# Dot plot ordenado usando plt.scatter ou sns.stripplot\nax.hlines(\n    y=golos_casa[\"HomeTeam\"],\n    xmin=0,\n    xmax=golos_casa[\"TotalGolosCasa\"],\n    color=\"#cccccc\",\n    linestyle=\"solid\",\n    linewidth=1.5,\n    zorder=1,\n)\n\nax.scatter(\n    golos_casa[\"TotalGolosCasa\"],\n    golos_casa[\"HomeTeam\"],\n    color=cor_principal,\n    s=70,\n    zorder=2,\n    edgecolor=\"black\",\n    linewidth=0.5,\n)\n\n# Rótulos e título em português\nax.set_title(\n    \"Total de Golos Marcados em Casa por Equipas (I Liga)\",\n    fontsize=14,\n    pad=15,\n    weight=\"bold\",\n)\nax.set_xlabel(\"Total de Golos Marcados em Casa (FTHG)\", fontsize=11, labelpad=10)\nax.set_ylabel(\"Equipa da Casa (HomeTeam)\", fontsize=11, labelpad=10)\n\n# Remover margens excessivas e ajustar eixos\nax.set_xlim(left=0)\nax.xaxis.grid(True, linestyle=\"--\", alpha=0.7)\nax.yaxis.grid(False)\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "erro": "",
+        "verificacao": {
+          "mapeamentos": [],
+          "adequado": true,
+          "problemas": [],
+          "erro": ""
+        },
+        "geometria": "dot_plot",
+        "problemas": [],
+        "aprovado": true
+      }
+    ]
+  },
+  "confrontos": {
+    "pedido": "Mostra os golos marcados (FTHG) em cada confronto entre equipa da casa (HomeTeam) e equipa visitante (AwayTeam).",
+    "aprovado": true,
+    "analise": {
+      "colunas": [
+        "HomeTeam",
+        "AwayTeam",
+        "FTHG"
+      ],
+      "tarefa": "comparar_valores",
+      "erro": ""
+    },
+    "geometria": "heatmap",
+    "motivo": "HomeTeam × AwayTeam dá 324 combinações (> 40): demasiadas para barras, por isso heatmap.",
+    "tentativas": 1,
+    "historico": [
+      {
+        "tentativa": 1,
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Criar a tabela pivô para o heatmap\n# Linhas: HomeTeam, Colunas: AwayTeam, Valores: FTHG (média ou soma)\n# Como um jogo por linha, a soma ou média representa os golos. Vamos usar a soma.\npivot_df = df.pivot_table(\n    index=\"HomeTeam\", columns=\"AwayTeam\", values=\"FTHG\", aggfunc=\"sum\"\n)\n\n# Configuração da figura seguindo os princípios de Claus Wilke\nfig, ax = plt.subplots(figsize=(10, 8))\n\n# Paleta sequencial apropriada para quantidades (golos)\nsns.heatmap(\n    pivot_df,\n    cmap=\"Blues\",\n    annot=True,\n    fmt=\"g\",\n    cbar_kws={\"label\": \"Golos Marcados (Equipa da Casa)\"},\n    linewidths=0.5,\n    ax=ax,\n)\n\n# Títulos e rótulos em português\nax.set_title(\n    \"Golos Marcados pela Equipa da Casa por Confronto (I Liga)\",\n    fontsize=14,\n    pad=15,\n)\nax.set_xlabel(\"Equipa Visitante (AwayTeam)\", fontsize=11, labelpad=10)\nax.set_ylabel(\"Equipa da Casa (HomeTeam)\", fontsize=11, labelpad=10)\n\n# Ajustar rotação dos rótulos para melhor legibilidade\nplt.xticks(rotation=45, ha=\"right\")\nplt.yticks(rotation=0)\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "erro": "",
+        "verificacao": {
+          "mapeamentos": [
+            {
+              "coluna": "FTHG",
+              "paleta": "Blues",
+              "tipo_paleta": "sequencial"
+            }
+          ],
+          "adequado": true,
+          "problemas": [],
+          "erro": ""
+        },
+        "geometria": "heatmap",
+        "problemas": [],
+        "aprovado": true
+      }
+    ]
+  },
+  "distribuicao_golos": {
+    "pedido": "Mostra como se distribui o total de golos por jogo (TotalGoals).",
+    "aprovado": true,
+    "analise": {
+      "colunas": [
+        "TotalGoals"
+      ],
+      "tarefa": "distribuicao",
+      "erro": ""
+    },
+    "geometria": "histograma_densidade",
+    "motivo": "Uma variável quantitativa (TotalGoals): histograma com curva de densidade.",
+    "tentativas": 1,
+    "historico": [
+      {
+        "tentativa": 1,
+        "codigo": "import matplotlib.pyplot as plt\nimport seaborn as sns\nimport pandas as pd\n\n# Configuração de estilo inspirada em Claus O. Wilke (limpa, minimalista)\nsns.set_theme(style=\"white\", font=\"sans-serif\")\nplt.rcParams['axes.edgecolor'] = '#cccccc'\nplt.rcParams['axes.linewidth'] = 0.8\n\n# Leitura dos dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Criação da figura\nfig, ax = plt.subplots(figsize=(8, 5))\n\n# Histograma com curva de densidade (KDE) para TotalGoals\n# Como TotalGoals é quantitativa discreta, usamos paleta sequencial (azul neutro/clássico)\nsns.histplot(\n    data=df,\n    x=\"TotalGoals\",\n    binwidth=1,\n    discrete=True,\n    kde=True,\n    color=\"#2b5c8f\",\n    alpha=0.6,\n    ax=ax\n)\n\n# Títulos e rótulos em português\nax.set_title(\"Distribuição do Total de Golos por Jogo (I Liga)\", fontsize=14, fontweight=\"bold\", pad=15)\nax.set_xlabel(\"Total de Golos\", fontsize=11, labelpad=10)\nax.set_ylabel(\"Número de Jogos\", fontsize=11, labelpad=10)\n\n# Remover spines desnecessários (princípio de Wilke para reduzir \"chart junk\")\nsns.despine(top=True, right=True)\n\n# Ajustar limites e grelha subtil no eixo y\nax.set_axisbelow(True)\nax.grid(axis='y', linestyle='--', alpha=0.5, color='#e0e0e0')\n\n# Guardar figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "erro": "",
+        "verificacao": {
+          "mapeamentos": [
+            {
+              "coluna": "TotalGoals",
+              "paleta": "Azul sólido único",
+              "tipo_paleta": "sequencial"
+            }
+          ],
+          "adequado": true,
+          "problemas": [],
+          "erro": ""
+        },
+        "geometria": "histograma_densidade",
+        "problemas": [],
+        "aprovado": true
+      }
+    ]
+  },
+  "remates_por_equipa": {
+    "pedido": "Compara a distribuição dos remates em casa (HS) entre as equipas (HomeTeam).",
+    "aprovado": true,
+    "analise": {
+      "colunas": [
+        "HomeTeam",
+        "HS"
+      ],
+      "tarefa": "distribuicao",
+      "erro": ""
+    },
+    "geometria": "boxplot",
+    "motivo": "HomeTeam tem 18 grupos (> 8): boxplot ordenado, que continua legível com muitos grupos.",
+    "tentativas": 1,
+    "historico": [
+      {
+        "tentativa": 1,
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Configuração do estilo de acordo com Claus O. Wilke (fundo limpo, sem chartjunk)\nsns.set_theme(style=\"whitegrid\", font=\"sans-serif\")\nplt.rcParams[\"axes.edgecolor\"] = \"#cccccc\"\nplt.rcParams[\"axes.linewidth\"] = 0.8\n\n# Calcular a mediana dos remates em casa (HS) por equipa para ordenação\norder_teams = (\n    df.groupby(\"HomeTeam\")[\"HS\"]\n    .median()\n    .sort_values(ascending=False)\n    .index\n)\n\n# Criar a figura\nfig, ax = plt.subplots(figsize=(10, 6))\n\n# Paleta de cor: cor única (quantitativa/categórica simples) para evitar poluição visual excessiva em 18 grupos\nbase_color = \"#2b5c8f\"\n\nsns.boxplot(\n    data=df,\n    x=\"HomeTeam\",\n    y=\"HS\",\n    order=order_teams,\n    color=base_color,\n    fliersize=3,\n    ax=ax,\n)\n\n# Rótulos e título em português\nax.set_title(\n    \"Distribuição dos Remates em Casa (HS) por Equipa (I Liga)\",\n    fontsize=14,\n    pad=15,\n    fontweight=\"bold\",\n)\nax.set_xlabel(\"Equipa da Casa\", fontsize=11, labelpad=10)\nax.set_ylabel(\"Remates (HS)\", fontsize=11, labelpad=10)\n\n# Rotação dos rótulos do eixo X para legibilidade (18 equipas)\nplt.xticks(rotation=45, ha=\"right\")\n\n# Remover molduras desnecessárias\nsns.despine(top=True, right=True)\n\n# Ajustar layout\nplt.tight_layout()\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "erro": "",
+        "verificacao": {
+          "mapeamentos": [],
+          "adequado": true,
+          "problemas": [],
+          "erro": ""
+        },
+        "geometria": "boxplot",
+        "problemas": [],
+        "aprovado": true
+      }
+    ]
+  },
+  "golos_por_resultado": {
+    "pedido": "Compara a distribuição do total de golos por jogo (TotalGoals) entre os resultados finais (FTR).",
+    "aprovado": true,
+    "analise": {
+      "colunas": [
+        "TotalGoals",
+        "FTR"
+      ],
+      "tarefa": "distribuicao",
+      "erro": ""
+    },
+    "geometria": "densidades",
+    "motivo": "FTR tem 3 grupos (≤ 4): curvas de densidade sobrepostas.",
+    "tentativas": 1,
+    "historico": [
+      {
+        "tentativa": 1,
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Configuração do estilo estilo Wilke (limpo, sem chartjunk)\nplt.style.use(\"seaborn-v0_8-white\")\nplt.rcParams[\"font.sans-serif\"] = \"DejaVu Sans\"\nplt.rcParams[\"axes.edgecolor\"] = \"#cccccc\"\nplt.rcParams[\"axes.linewidth\"] = 0.8\n\nfig, ax = plt.subplots(figsize=(8, 5))\n\n# Mapear os resultados para português conforme as boas práticas\ntraducao_ftr = {\"H\": \"Vitória da Casa\", \"D\": \"Empate\", \"A\": \"Vitória de Fora\"}\ndf[\"FTR_pt\"] = df[\"FTR\"].map(traducao_ftr)\n\n# Paleta qualitativa adequada para categorias sem ordem inerente (Canto/Wilke)\npaleta = {\"Vitória da Casa\": \"#2b5c8f\", \"Empate\": \"#7f7f7f\", \"Vitória de Fora\": \"#d95f02\"}\n\n# Curvas de densidade sobrepostas (KDE plot)\nsns.kdeplot(\n    data=df,\n    x=\"TotalGoals\",\n    hue=\"FTR_pt\",\n    palette=paleta,\n    fill=True,\n    common_norm=False,\n    alpha=0.4,\n    linewidth=1.5,\n    ax=ax,\n)\n\n# Títulos e rótulos em português\nax.set_title(\n    \"Distribuição do Total de Golos por Jogo segundo o Resultado Final\",\n    fontsize=14,\n    pad=15,\n    loc=\"left\",\n    fontweight=\"bold\",\n)\nax.set_xlabel(\"Total de Golos\", fontsize=11, labelpad=10)\nax.set_ylabel(\"Densidade de probabilidade\", fontsize=11, labelpad=10)\n\n# Remover moldura superior e direita (Clean look)\nsns.despine(top=True, right=True)\n\n# Legenda limpa\nsns.move_legend(\n    ax,\n    \"upper right\",\n    title=\"Resultado Final\",\n    frameon=False,\n    labels=[\"Vitória da Casa\", \"Empate\", \"Vitória de Fora\"],\n)\n\nplt.tight_layout()\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "erro": "",
+        "verificacao": {
+          "mapeamentos": [
+            {
+              "coluna": "FTR_pt",
+              "paleta": "Qualitativa personalizada (#2b5c8f, #7f7f7f, #d95f02)",
+              "tipo_paleta": "qualitativa"
+            }
+          ],
+          "adequado": true,
+          "problemas": [],
+          "erro": ""
+        },
+        "geometria": "densidades",
+        "problemas": [],
+        "aprovado": true
+      }
+    ]
+  },
+  "resultados_por_equipa": {
+    "pedido": "Mostra como se repartem os resultados finais (FTR) dentro de cada equipa da casa (HomeTeam).",
+    "aprovado": true,
+    "analise": {
+      "colunas": [
+        "HomeTeam",
+        "FTR"
+      ],
+      "tarefa": "proporcoes",
+      "erro": ""
+    },
+    "geometria": "treemap",
+    "motivo": "Proporções aninhadas de HomeTeam → FTR (54 combinações, > 12): treemap.",
+    "tentativas": 1,
+    "historico": [
+      {
+        "tentativa": 1,
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport squarify\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Calcular a contagem de resultados (FTR) por equipa da casa (HomeTeam)\nhierarquia = (\n    df.groupby([\"HomeTeam\", \"FTR\"])\n    .size()\n    .reset_index(name=\"Count\")\n    .sort_values(by=[\"HomeTeam\", \"Count\"], ascending=[True, False])\n)\n\n# Mapear os resultados para português para melhor legibilidade\nmapa_ftr = {\"H\": \"Vitória (Casa)\", \"D\": \"Empate\", \"A\": \"Vitória (Fora)\"}\nhierarquia[\"FTR_Label\"] = hierarquia[\"FTR\"].map(mapa_ftr)\nhierarquia[\"Label\"] = hierarquia[\"HomeTeam\"] + \"\\n(\" + hierarquia[\"FTR_Label\"] + \")\\n\" + hierarquia[\"Count\"].astype(str)\n\n# Definir paleta de cores qualitativa baseada no FTR para manter consistência\n# H: azul/verde, D: cinzento, A: laranja/vermelho (ou usar cores neutras e distintas)\ncores_dict = {\"Vitória (Casa)\": \"#2b5c8f\", \"Empate\": \"#b2b2b2\", \"Vitória (Fora)\": \"#d95f02\"}\nhierarquia[\"Color\"] = hierarquia[\"FTR_Label\"].map(cores_dict)\n\n# Configurar a figura seguindo o estilo limpo de Claus Wilke\nfig, ax = plt.subplots(figsize=(14, 10))\n\n# Criar o treemap\nsquarify.plot(\n    sizes=hierarquia[\"Count\"],\n    label=hierarquia[\"Label\"],\n    color=hierarquia[\"Color\"],\n    alpha=0.85,\n    ax=ax,\n    edgecolor=\"white\",\n    linewidth=1.5,\n)\n\n# Remover eixos e moldura\nax.axis(\"off\")\n\n# Título informativo e limpo\nplt.title(\n    \"Distribuição dos Resultados Finais (FTR) por Equipa da Casa (HomeTeam)\",\n    fontsize=16,\n    pad=20,\n    weight=\"bold\",\n    loc=\"left\",\n)\n\n# Guardar figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "erro": "",
+        "verificacao": {
+          "mapeamentos": [],
+          "adequado": true,
+          "problemas": [],
+          "erro": "GoogleRateLimitError: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 43.863353327s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.5-flash-lite'}, 'quotaValue': '15'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '43s'}]}}"
+        },
+        "geometria": "treemap",
+        "problemas": [],
+        "aprovado": true
+      }
+    ]
+  }
+}

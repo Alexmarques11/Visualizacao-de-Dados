@@ -16,4 +16,4 @@ COPY src/ src/
 ENV MPLBACKEND=Agg
 
 # Correr o pipeline completo, por ordem
-CMD ["sh", "-c", "python src/01_dados.py && python src/02_parte1_fase1.py && python src/03_parte1_fase1_agente.py"]
+CMD ["sh", "-c", "python src/01_dados.py && python src/02_parte1_fase1.py && python src/03_parte1_fase1_agente.py && python src/04_parte1_fase2_agente.py"]
