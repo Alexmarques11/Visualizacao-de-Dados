@@ -170,7 +170,7 @@ ACEITES = {
     "densidades": {"kdeplot"},
     "violino": {"violinplot"},
     "boxplot": {"boxplot"},
-    "treemap": {"plot"},          # squarify.plot
+    "treemap": {"plot"},        
     "mosaico": {"mosaic"},
     "barras_agrupadas": {"barplot", "countplot", "bar"},
     "dispersao": {"scatter", "scatterplot", "regplot"},
