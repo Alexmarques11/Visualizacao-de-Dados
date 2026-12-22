@@ -103,7 +103,7 @@ def extrair_codigo(resposta: str) -> str:
 
 
 def texto_geometria(estado) -> str:
-    """Frase com a geometria escolhida, para o prompt do gerador (vazia na Fase 1)."""
+    """Frase com a geometria escolhida, para o prompt do gerador"""
     g = estado.get("geometria", "")
     if not g or g == "livre":
         return ""
