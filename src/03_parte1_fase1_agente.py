@@ -4,9 +4,8 @@
 Para cada pedido, o grafo LangGraph:
   1. gera o código do gráfico com o Gemini (cadeia LangChain);
   2. executa o código;
-  3. audita as escalas de cor (categórica vs. contínua, divergente centrada...);
-  4. se houver erro ou problemas, devolve-os ao Gemini para reescrever
-     (no máximo 3 tentativas).
+  3. audita as escalas de cor;
+  4. se houver erro ou problemas, devolve-os ao Gemini para reescrever, no máximo 3 tentativas.
 
     Entrada : data/processed/liga.csv
     Saída   : figures/parte1_fase1_agente/*.png
@@ -27,8 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DADOS = ROOT / "data" / "processed" / "liga.csv"
 SAIDA = ROOT / "figures" / "parte1_fase1_agente"
 
-# Pedidos ao agente. O último pede de propósito uma paleta errada,
-# para demonstrar que a auditoria a rejeita e o agente corrige.
+#Pedidos ao agente. O último pede de propósito uma paleta errada,
+#para demonstrar que a auditoria a rejeita e o agente corrige.
 PEDIDOS = {
     "scatter_remates_golos":
         "Gráfico de dispersão dos remates da equipa da casa (HS) vs. golos da "

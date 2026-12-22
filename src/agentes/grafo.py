@@ -1,3 +1,7 @@
+"""
+grafo.py — Grafo LangGraph: gerar -> executar -> verificar cores -> auditar -> (corrigir)
+"""
+
 import os
 import re
 import subprocess
@@ -10,29 +14,29 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import END, START, StateGraph
 
+from .agente_cor import criar_agente_cor
 from .auditoria_cor import auditar_cor
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_TENTATIVAS = 3
 
 
-# Estado partilhado entre os nós
-
+#Estado partilhado entre os nós
 class Estado(TypedDict, total=False):
-    pedido: str            # o que o utilizador quer ver
-    perfil: dict           # perfil do dataset (tipos, cardinalidade...)
-    perfil_txt: str        # o mesmo perfil, em texto, para o prompt
-    dados: str             # caminho do CSV
-    figura: str            # caminho onde guardar a figura
-    codigo: str            # código gerado na última tentativa
-    erro: str              # erro de execução (vazio se correu bem)
-    problemas: list[str]   # problemas encontrados pela auditoria
+    pedido: str            #o que o utilizador quer ver
+    perfil: dict           #perfil do dataset 
+    perfil_txt: str        #o mesmo perfil, em texto, para o prompt
+    dados: str             #caminho do CSV
+    figura: str            #caminho onde guardar a figura
+    codigo: str            #código gerado na última tentativa
+    erro: str              #erro de execução (vazio se correu bem)
+    verificacao: dict      #resposta do agente de cor (mapeamentos, problemas)
+    problemas: list[str]   #problemas do agente + da auditoria por regras
     tentativas: int
     aprovado: bool
-    historico: list[dict]  # registo de todas as tentativas
+    historico: list[dict]  #registo de todas as tentativas (para o relatório)
 
-
-# Cadeia LangChain do gerador:  prompt | LLM | texto
+# Cadeia LangChain do gerador:  prompt, LLM e texto
 PROMPT_SISTEMA = """És um especialista em visualização de dados que segue o livro
 "Fundamentals of Data Visualization" de Claus O. Wilke.
 Escreves scripts Python com pandas, matplotlib e seaborn.
@@ -88,8 +92,13 @@ def extrair_codigo(resposta: str) -> str:
     return (m.group(1) if m else resposta).strip()
 
 
-# Nós do grafo
-def criar_grafo(llm):
+#Nós do grafo
+def criar_grafo(llm, llm_cor=None):
+    """
+    llm     : modelo do gerador de código.
+    llm_cor : modelo do agente de cor (por omissão, o mesmo). Tem de aceitar imagens.
+    """
+    verificar_cores_llm = criar_agente_cor(llm_cor or llm)
     prompt = ChatPromptTemplate.from_messages(
         [("system", PROMPT_SISTEMA), ("human", PROMPT_UTILIZADOR)])
     cadeia_gerador = prompt | llm | StrOutputParser()
@@ -99,7 +108,7 @@ def criar_grafo(llm):
         print(f"  [gerar] tentativa {tentativa}")
 
         feedback = ""
-        if estado.get("codigo"):                      # houve tentativa anterior
+        if estado.get("codigo"):                      #houve tentativa anterior
             lista = ([f"- Erro de execução: {estado['erro']}"] if estado.get("erro")
                      else [f"- {p}" for p in estado.get("problemas", [])])
             feedback = PROMPT_FEEDBACK.format(
@@ -112,12 +121,12 @@ def criar_grafo(llm):
                 "feedback": feedback,
             })
             codigo = extrair_codigo(resposta)
-        except Exception as e:                        # erro da API do Gemini
+        except Exception as e:                        #erro da API do Gemini
             codigo = ""
             print(f"  [gerar] erro do LLM: {e}")
 
-        return {"codigo": codigo, "tentativas": tentativa,
-                "erro": "", "problemas": [], "aprovado": False}
+        return {"codigo": codigo, "tentativas": tentativa, "erro": "",
+                "verificacao": {}, "problemas": [], "aprovado": False}
 
     def executar(estado: Estado) -> Estado:
         if not estado["codigo"]:
@@ -151,8 +160,26 @@ def criar_grafo(llm):
         print(f"  [executar] {'ok' if not erro else 'ERRO: ' + erro.splitlines()[0]}")
         return {"erro": erro}
 
+    def verificar_cores(estado: Estado) -> Estado:
+        v = verificar_cores_llm(estado["codigo"], estado["perfil_txt"], estado["figura"])
+        if v["erro"]:
+            print(f"  [verificar_cores] agente indisponível, segue só com as regras: {v['erro']}")
+        else:
+            estado_txt = "adequado" if v["adequado"] else f"{len(v['problemas'])} problema(s)"
+            print(f"  [verificar_cores] {estado_txt}")
+            for m in v["mapeamentos"]:
+                print(f"      {m['coluna']}: {m['paleta']} ({m['tipo_paleta']})")
+        return {"verificacao": v}
+
     def auditar(estado: Estado) -> Estado:
-        problemas = auditar_cor(estado["codigo"], estado["perfil"])
+        v = estado.get("verificacao", {})
+        #Classificação do agente, usada para paletas que as regras não reconhecem
+        classificacao = {m["coluna"]: m["tipo_paleta"]
+                         for m in v.get("mapeamentos", []) if m["coluna"]}
+        regras = auditar_cor(estado["codigo"], estado["perfil"], classificacao)
+        agente = [f"[Agente de cor] {p}" for p in v.get("problemas", [])]
+        problemas = agente + regras
+
         print(f"  [auditar] {'aprovado' if not problemas else f'{len(problemas)} problema(s)'}")
         for p in problemas:
             print(f"      {p}")
@@ -164,14 +191,15 @@ def criar_grafo(llm):
             "tentativa": estado["tentativas"],
             "codigo": estado["codigo"],
             "erro": estado.get("erro", ""),
+            "verificacao": estado.get("verificacao", {}),
             "problemas": estado.get("problemas", []),
             "aprovado": estado.get("aprovado", False),
         }]
         return {"historico": historico}
 
-    # Decisões (arestas condicionais) 
+    #Decisões arestas condicionais
     def depois_de_executar(estado: Estado) -> str:
-        return "registar" if estado["erro"] else "auditar"
+        return "registar" if estado["erro"] else "verificar_cores"
 
     def depois_de_registar(estado: Estado) -> str:
         if estado.get("aprovado"):
@@ -181,17 +209,19 @@ def criar_grafo(llm):
             return "fim"
         return "gerar"
 
-    # Montagem do grafo 
+    #Montagem do grafo
     g = StateGraph(Estado)
     g.add_node("gerar", gerar)
     g.add_node("executar", executar)
+    g.add_node("verificar_cores", verificar_cores)
     g.add_node("auditar", auditar)
     g.add_node("registar", registar)
 
     g.add_edge(START, "gerar")
     g.add_edge("gerar", "executar")
     g.add_conditional_edges("executar", depois_de_executar,
-                            {"auditar": "auditar", "registar": "registar"})
+                            {"verificar_cores": "verificar_cores", "registar": "registar"})
+    g.add_edge("verificar_cores", "auditar")
     g.add_edge("auditar", "registar")
     g.add_conditional_edges("registar", depois_de_registar,
                             {"gerar": "gerar", "fim": END})

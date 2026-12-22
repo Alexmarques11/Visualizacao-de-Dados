@@ -13,11 +13,14 @@ do Python (módulo ast), e verifica se as paletas de cor são adequadas
   R5  Paleta qualitativa   -> no máximo 8 categorias distintas.
 
 Devolve uma lista de problemas (vazia = código aprovado).
+
+Quando a paleta não é reconhecida pelo nome, usa a classificação dada pelo agente de cor
+(agente_cor.py), que corre antes deste nó.
 """
 
 import ast
 
-# Classificação das paletas mais comuns (Matplotlib + Seaborn)
+#Classificação das paletas mais comuns
 QUALITATIVAS = {
     "deep", "muted", "pastel", "bright", "dark", "colorblind",
     "set1", "set2", "set3", "pastel1", "pastel2", "paired", "accent", "dark2",
@@ -52,7 +55,7 @@ def classificar_paleta(nome: str) -> str:
     return "desconhecida"
 
 
-# Extração de informação do código
+#Extração de informação do código
 def _texto(no) -> str | None:
     """Se o nó for uma string literal, devolve-a."""
     if isinstance(no, ast.Constant) and isinstance(no.value, str):
@@ -76,7 +79,7 @@ def extrair_usos_de_cor(codigo: str) -> list[dict]:
     """
     arvore = ast.parse(codigo)
 
-    # Colunas usadas como 'values' em pivot/pivot_table (para os heatmaps)
+    #Colunas usadas como 'values' em pivot/pivot_table (para os heatmaps)
     colunas_pivot = []
     for no in ast.walk(arvore):
         if isinstance(no, ast.Call):
@@ -97,7 +100,7 @@ def extrair_usos_de_cor(codigo: str) -> list[dict]:
                "coluna_cor": None, "paleta": None,
                "paleta_lista": False, "centrada": False}
 
-        # Que coluna está a ser mapeada na cor?
+        #Que coluna está a ser mapeada na cor
         if "hue" in kws:
             uso["coluna_cor"] = _coluna(kws["hue"])
         elif "c" in kws:
@@ -105,25 +108,32 @@ def extrair_usos_de_cor(codigo: str) -> list[dict]:
         elif "heatmap" in funcao or "imshow" in funcao or "pcolormesh" in funcao:
             uso["coluna_cor"] = colunas_pivot[-1] if colunas_pivot else None
 
-        # Que paleta foi usada?
+        #Que paleta foi usada
         for chave in ("palette", "cmap"):
             if chave in kws:
                 valor = kws[chave]
                 if (t := _texto(valor)) is not None:
                     uso["paleta"] = t
                 elif isinstance(valor, (ast.Dict, ast.List)):
-                    uso["paleta_lista"] = True       # cores escolhidas à mão
+                    uso["paleta_lista"] = True       #cores escolhidas à mão
                 elif isinstance(valor, ast.Call) and valor.args and _texto(valor.args[0]):
-                    uso["paleta"] = _texto(valor.args[0])   # ex.: sns.color_palette("Set2")
+                    uso["paleta"] = _texto(valor.args[0])   
 
         uso["centrada"] = "center" in kws or "norm" in kws
         usos.append(uso)
     return usos
 
 
-# Regras
-def auditar_cor(codigo: str, perfil: dict) -> list[str]:
-    """Aplica as regras R1–R5. Devolve a lista de problemas encontrados."""
+#Regras
+def auditar_cor(codigo: str, perfil: dict,
+                classificacao_agente: dict[str, str] | None = None) -> list[str]:
+    """
+    Aplica as regras R1–R5. Devolve a lista de problemas encontrados
+
+    classificacao_agente: {coluna: tipo_paleta} vindo do agente de cor,
+    usado só quando a paleta não é reconhecida pelo nome
+    """
+    classificacao_agente = classificacao_agente or {}
     try:
         usos = extrair_usos_de_cor(codigo)
     except SyntaxError as e:
@@ -137,8 +147,12 @@ def auditar_cor(codigo: str, perfil: dict) -> list[str]:
         tipo_dados = info["tipo"] if info else None
         tipo_paleta = classificar_paleta(u["paleta"]) if u["paleta"] else (
             "qualitativa" if u["paleta_lista"] else None)
+        if tipo_paleta in (None, "desconhecida") and col in classificacao_agente:
+            tipo_paleta = classificacao_agente[col]        # o agente classificou-a
+            if not u["paleta"]:
+                u["paleta"] = "(definida no código)"
 
-        # R1 — arco-íris
+        #R1 — arco-íris
         if tipo_paleta == "arco-íris":
             problemas.append(
                 f"[R1] {onde}: a paleta '{u['paleta']}' é arco-íris. Não é "
@@ -149,7 +163,7 @@ def auditar_cor(codigo: str, perfil: dict) -> list[str]:
         if tipo_dados is None or tipo_paleta in (None, "desconhecida"):
             continue   # não há informação suficiente para avaliar
 
-        # R2 — categórica com paleta não qualitativa
+        #R2 — categórica com paleta não qualitativa
         if tipo_dados == "categórica" and tipo_paleta != "qualitativa":
             problemas.append(
                 f"[R2] {onde}: '{col}' é categórica mas usa a paleta "
@@ -157,14 +171,14 @@ def auditar_cor(codigo: str, perfil: dict) -> list[str]:
                 "uma ordem que não existe. Usa uma paleta qualitativa "
                 "(ex.: 'colorblind', 'Set2').")
 
-        # R3 — contínua com paleta qualitativa
+        #R3 — contínua com paleta qualitativa
         if tipo_dados == "quantitativa" and tipo_paleta == "qualitativa":
             problemas.append(
                 f"[R3] {onde}: '{col}' é quantitativa mas usa uma paleta "
                 "qualitativa. Cores sem ordem não mostram magnitude. Usa uma "
                 "paleta sequencial (ex.: 'viridis', 'Blues').")
 
-        # R4 — divergente sem ponto neutro ou não centrada
+        #R4 — divergente sem ponto neutro ou não centrada
         if tipo_paleta == "divergente" and tipo_dados == "quantitativa":
             if info["min"] >= 0 or info["max"] <= 0:
                 problemas.append(
@@ -177,7 +191,7 @@ def auditar_cor(codigo: str, perfil: dict) -> list[str]:
                     "centrada em 0. Acrescenta center=0 (heatmap) ou "
                     "norm=TwoSlopeNorm(0) para a cor neutra corresponder a 0.")
 
-        # R5 — demasiadas categorias
+        #R5 — demasiadas categorias
         if tipo_paleta == "qualitativa" and tipo_dados == "categórica" \
                 and info["n_unicos"] > MAX_CATEGORIAS:
             problemas.append(

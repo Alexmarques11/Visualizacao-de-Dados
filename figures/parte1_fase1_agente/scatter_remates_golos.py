@@ -2,64 +2,57 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 
-# Configuração do estilo seguindo os princípios de Claus O. Wilke
-sns.set_theme(style="whitegrid", font="sans-serif")
-plt.rcParams["axes.edgecolor"] = "#cccccc"
-plt.rcParams["axes.linewidth"] = 0.8
-
 # Ler os dados
 df = pd.read_csv(DADOS, parse_dates=["Date"])
 
-# Criar a figura
-fig, ax = plt.subplots(figsize=(8, 6))
+# Configuração do estilo inspirada em Claus O. Wilke
+sns.set_theme(style="whitegrid", font="sans-serif")
+plt.figure(figsize=(8, 6))
 
-# Paleta qualitativa para o resultado final (FTR)
-# H: Home Win, D: Draw, A: Away Win
-palette = {"H": "#2ca02c", "D": "#7f7f7f", "A": "#d62728"}
-labels = {"H": "Vitória Casa", "D": "Empate", "A": "Vitória Fora"}
+# Mapeamento e paleta de cores para a variável qualitativa FTR (Resultado Final)
+# H: Vitória da casa, D: Empate, A: Vitória fora
+palette = {"H": "#0072B2", "D": "#E69F00", "A": "#CC79A7"}
 
-# Como HS e FTHG podem ter pontos sobrepostos (valores discretos),
-# usamos 'jitter' implícito ou transparência (alpha) para revelar densidade.
-# O seaborn desvia ligeiramente os pontos categóricos, mas aqui FTHG é quantitativo discreto.
-# Usamos um strip plot ou scatter com jitter para evitar sobreposição excessiva.
-sns.stripplot(
+# Como HS e FTHG são discretos, usamos jitter ligeiro para evitar sobreposição excessiva (overplotting)
+ax = sns.stripplot(
     data=df,
-    x="FTHG",
-    y="HS",
+    x="HS",
+    y="FTHG",
     hue="FTR",
     palette=palette,
-    dodge=True,
-    jitter=0.25,
-    alpha=0.7,
+    jitter=0.2,
     size=7,
-    ax=ax,
+    alpha=0.8,
+    linewidth=0.5,
+    edgecolor="white",
 )
 
-# Ajustes de títulos e eixos
-ax.set_title(
-    "Remates vs. Golos da Equipa da Casa por Resultado Final",
+# Títulos e rótulos em português
+plt.title(
+    "Relação entre Remates da Equipa da Casa e Golos Marcados",
     fontsize=14,
     pad=15,
-    weight="bold",
+    fontweight="bold",
 )
-ax.set_xlabel("Golos da Equipa da Casa (FTHG)", fontsize=11, labelpad=10)
-ax.set_ylabel("Remates da Equipa da Casa (HS)", fontsize=11, labelpad=10)
+plt.xlabel("Remates da Equipa da Casa (HS)", fontsize=12)
+plt.ylabel("Golos da Equipa da Casa (FTHG)", fontsize=12)
 
-# Personalizar a legenda
-handles, current_labels = ax.get_legend_handles_labels()
-# Mapear as legendas para português
-new_labels = [labels.get(l, l) for l in current_labels]
-ax.legend(
-    handles=handles,
-    labels=new_labels,
+# Ajustar a legenda de forma explícita e consistente com a paleta
+labels_map = {"H": "Vitória da Casa", "D": "Empate", "A": "Vitória Fora"}
+handles, _ = ax.get_legend_handles_labels()
+# Garantir que legend handles correspondem estritamente à ordem da paleta/chaves
+new_handles = [plt.Line2D([0], [0], marker='o', color='w', markerfacecolor=palette[key], markersize=8) for key in palette.keys()]
+plt.legend(
+    handles=new_handles,
+    labels=[labels_map[key] for key in palette.keys()],
     title="Resultado Final",
     frameon=True,
     facecolor="white",
     edgecolor="none",
 )
 
-# Remover moldura desnecessária (despine)
-sns.despine(ax=ax, top=True, right=True)
+# Ajustar limites e formatação geral
+plt.tight_layout()
 
 # Guardar a figura
 plt.savefig(FIGURA, dpi=200, bbox_inches="tight")

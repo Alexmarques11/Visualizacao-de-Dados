@@ -2,8 +2,8 @@
 perfil.py — Perfil do dataset
 
 Descreve cada coluna (tipo, cardinalidade, intervalo) para:
-  1. o LLM saber que dados tem disponíveis;
-  2. o nó de auditoria saber se uma variável é categórica ou contínua.
+  - o LLM saber que dados tem disponíveis;
+  - o nó de auditoria saber se uma variável é categórica ou contínua.
 """
 
 import pandas as pd

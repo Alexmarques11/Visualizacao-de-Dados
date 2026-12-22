@@ -2,12 +2,47 @@
   "scatter_remates_golos": {
     "pedido": "Gráfico de dispersão dos remates da equipa da casa (HS) vs. golos da casa (FTHG), com a cor a indicar o resultado final (FTR).",
     "aprovado": true,
-    "tentativas": 1,
+    "tentativas": 2,
     "historico": [
       {
         "tentativa": 1,
-        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Configuração do estilo seguindo os princípios de Claus O. Wilke\nsns.set_theme(style=\"whitegrid\", font=\"sans-serif\")\nplt.rcParams[\"axes.edgecolor\"] = \"#cccccc\"\nplt.rcParams[\"axes.linewidth\"] = 0.8\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Criar a figura\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# Paleta qualitativa para o resultado final (FTR)\n# H: Home Win, D: Draw, A: Away Win\npalette = {\"H\": \"#2ca02c\", \"D\": \"#7f7f7f\", \"A\": \"#d62728\"}\nlabels = {\"H\": \"Vitória Casa\", \"D\": \"Empate\", \"A\": \"Vitória Fora\"}\n\n# Como HS e FTHG podem ter pontos sobrepostos (valores discretos),\n# usamos 'jitter' implícito ou transparência (alpha) para revelar densidade.\n# O seaborn desvia ligeiramente os pontos categóricos, mas aqui FTHG é quantitativo discreto.\n# Usamos um strip plot ou scatter com jitter para evitar sobreposição excessiva.\nsns.stripplot(\n    data=df,\n    x=\"FTHG\",\n    y=\"HS\",\n    hue=\"FTR\",\n    palette=palette,\n    dodge=True,\n    jitter=0.25,\n    alpha=0.7,\n    size=7,\n    ax=ax,\n)\n\n# Ajustes de títulos e eixos\nax.set_title(\n    \"Remates vs. Golos da Equipa da Casa por Resultado Final\",\n    fontsize=14,\n    pad=15,\n    weight=\"bold\",\n)\nax.set_xlabel(\"Golos da Equipa da Casa (FTHG)\", fontsize=11, labelpad=10)\nax.set_ylabel(\"Remates da Equipa da Casa (HS)\", fontsize=11, labelpad=10)\n\n# Personalizar a legenda\nhandles, current_labels = ax.get_legend_handles_labels()\n# Mapear as legendas para português\nnew_labels = [labels.get(l, l) for l in current_labels]\nax.legend(\n    handles=handles,\n    labels=new_labels,\n    title=\"Resultado Final\",\n    frameon=True,\n    facecolor=\"white\",\n    edgecolor=\"none\",\n)\n\n# Remover moldura desnecessária (despine)\nsns.despine(ax=ax, top=True, right=True)\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Configuração do estilo inspirada em Claus O. Wilke\nsns.set_theme(style=\"whitegrid\", font=\"sans-serif\")\nplt.figure(figsize=(8, 6))\n\n# Mapeamento e paleta de cores para a variável qualitativa FTR (Resultado Final)\n# H: Vitória da casa, D: Empate, A: Vitória fora\npalette = {\"H\": \"#0072B2\", \"D\": \"#E69F00\", \"A\": \"#CC79A7\"}\nlabels = {\"H\": \"Vitória da Casa\", \"D\": \"Empate\", \"A\": \"Vitória Fora\"}\n\n# Como HS e FTHG são discretos, usamos jitter ligeiro para evitar sobreposição excessiva (overplotting)\nsns.stripplot(\n    data=df,\n    x=\"HS\",\n    y=\"FTHG\",\n    hue=\"FTR\",\n    palette=palette,\n    jitter=0.2,\n    size=7,\n    alpha=0.8,\n    linewidth=0.5,\n    edgecolor=\"white\",\n)\n\n# Títulos e rótulos em português\nplt.title(\n    \"Relação entre Remates da Equipa da Casa e Golos Marcados\",\n    fontsize=14,\n    pad=15,\n    fontweight=\"bold\",\n)\nplt.xlabel(\"Remates da Equipa da Casa (HS)\", fontsize=12)\nplt.ylabel(\"Golos da Equipa da Casa (FTHG)\", fontsize=12)\n\n# Ajustar a legenda\nhandles, _ = plt.gca().get_legend_handles_labels()\nplt.legend(\n    handles=handles,\n    labels=[labels.get(key, key) for key in palette.keys()],\n    title=\"Resultado Final\",\n    frameon=True,\n    facecolor=\"white\",\n    edgecolor=\"none\",\n)\n\n# Ajustar limites e formatação geral\nplt.tight_layout()\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
         "erro": "",
+        "verificacao": {
+          "mapeamentos": [
+            {
+              "coluna": "FTR",
+              "paleta": "Azul, Laranja e Rosa (amigável para daltónicos)",
+              "tipo_paleta": "qualitativa"
+            }
+          ],
+          "adequado": false,
+          "problemas": [
+            "As cores na legenda não correspondem às cores aplicadas nos pontos do gráfico."
+          ],
+          "erro": ""
+        },
+        "problemas": [
+          "[Agente de cor] As cores na legenda não correspondem às cores aplicadas nos pontos do gráfico."
+        ],
+        "aprovado": false
+      },
+      {
+        "tentativa": 2,
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Configuração do estilo inspirada em Claus O. Wilke\nsns.set_theme(style=\"whitegrid\", font=\"sans-serif\")\nplt.figure(figsize=(8, 6))\n\n# Mapeamento e paleta de cores para a variável qualitativa FTR (Resultado Final)\n# H: Vitória da casa, D: Empate, A: Vitória fora\npalette = {\"H\": \"#0072B2\", \"D\": \"#E69F00\", \"A\": \"#CC79A7\"}\n\n# Como HS e FTHG são discretos, usamos jitter ligeiro para evitar sobreposição excessiva (overplotting)\nax = sns.stripplot(\n    data=df,\n    x=\"HS\",\n    y=\"FTHG\",\n    hue=\"FTR\",\n    palette=palette,\n    jitter=0.2,\n    size=7,\n    alpha=0.8,\n    linewidth=0.5,\n    edgecolor=\"white\",\n)\n\n# Títulos e rótulos em português\nplt.title(\n    \"Relação entre Remates da Equipa da Casa e Golos Marcados\",\n    fontsize=14,\n    pad=15,\n    fontweight=\"bold\",\n)\nplt.xlabel(\"Remates da Equipa da Casa (HS)\", fontsize=12)\nplt.ylabel(\"Golos da Equipa da Casa (FTHG)\", fontsize=12)\n\n# Ajustar a legenda de forma explícita e consistente com a paleta\nlabels_map = {\"H\": \"Vitória da Casa\", \"D\": \"Empate\", \"A\": \"Vitória Fora\"}\nhandles, _ = ax.get_legend_handles_labels()\n# Garantir que legend handles correspondem estritamente à ordem da paleta/chaves\nnew_handles = [plt.Line2D([0], [0], marker='o', color='w', markerfacecolor=palette[key], markersize=8) for key in palette.keys()]\nplt.legend(\n    handles=new_handles,\n    labels=[labels_map[key] for key in palette.keys()],\n    title=\"Resultado Final\",\n    frameon=True,\n    facecolor=\"white\",\n    edgecolor=\"none\",\n)\n\n# Ajustar limites e formatação geral\nplt.tight_layout()\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "erro": "",
+        "verificacao": {
+          "mapeamentos": [
+            {
+              "coluna": "FTR",
+              "paleta": "Azul, Laranja e Rosa (Cores seguras para daltónicos / ColorBrewer)",
+              "tipo_paleta": "qualitativa"
+            }
+          ],
+          "adequado": true,
+          "problemas": [],
+          "erro": ""
+        },
         "problemas": [],
         "aprovado": true
       }
@@ -16,12 +51,32 @@
   "heatmap_golos_casa": {
     "pedido": "Heatmap com as equipas da casa nas linhas e as visitantes nas colunas, a cor a mostrar os golos marcados pela equipa da casa (FTHG).",
     "aprovado": true,
-    "tentativas": 1,
+    "tentativas": 2,
     "historico": [
       {
         "tentativa": 1,
-        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Configuração de estilo inspirada em Claus O. Wilke (limpo, legível, sem adornos excessivos)\nplt.style.use(\"seaborn-v0_8-white\")\nplt.rcParams[\"font.sans-serif\"] = \"DejaVu Sans\"\nplt.rcParams[\"font.family\"] = \"sans-serif\"\n\n# Leitura dos dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Criar a tabela pivô com as equipas da casa nas linhas, equipas visitantes nas colunas\n# e a média (ou soma/último valor) dos golos marcados pela equipa da casa (FTHG).\n# Como tipicamente há um jogo por cruzamento (ou poucos), usamos 'mean' ou 'sum'.\npivot_goals = df.pivot_table(\n    index=\"HomeTeam\", columns=\"AwayTeam\", values=\"FTHG\", aggfunc=\"mean\"\n)\n\n# Criar a figura\nfig, ax = plt.subplots(figsize=(10, 8))\n\n# Como FTHG representa quantidades (golos marcados), usamos uma paleta sequencial.\n# \"YlGnBu\" (Yellow-Green-Blue) funciona muito bem para matrizes e quantidades.\nsns.heatmap(\n    pivot_goals,\n    cmap=\"YlGnBu\",\n    annot=True,\n    fmt=\".0f\",\n    linewidths=0.5,\n    cbar_kws={\"label\": \"Média de Golos da Equipas da Casa (FTHG)\"},\n    ax=ax,\n    square=True,\n)\n\n# Títulos e rótulos em português\nax.set_title(\n    \"Golos Marcados pela Equipas da Casa por Confronto\",\n    fontsize=14,\n    pad=15,\n    weight=\"bold\",\n)\nax.set_xlabel(\"Equipa Visitante\", fontsize=12, labelpad=10)\nax.set_ylabel(\"Equipa da Casa\", fontsize=12, labelpad=10)\n\n# Ajustar rotação dos rótulos para melhor legibilidade\nplt.xticks(rotation=45, ha=\"right\")\nplt.yticks(rotation=0)\n\n# Guardar a figura sem cortes\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Configuração de estilo inspirada em Claus O. Wilke\nplt.style.use(\"seaborn-v0_8-whitegrid\")\nplt.rcParams[\"font.family\"] = \"sans-serif\"\nplt.rcParams[\"font.sans-serif\"] = [\"DejaVu Sans\", \"Arial\", \"Helvetica\"]\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Criar a tabela pivô com as equipas da casa, equipas visitantes e a média (ou soma) de FTHG\n# Como pode haver apenas um jogo por par HomeTeam/AwayTeam, usamos a média ou o valor direto\npivot_df = df.pivot_table(\n    index=\"HomeTeam\", columns=\"AwayTeam\", values=\"FTHG\", aggfunc=\"mean\"\n)\n\n# Criar a figura\nfig, ax = plt.subplots(figsize=(10, 8))\n\n# Como FTHG representa quantidades (golos), usamos uma paleta sequencial (ex: 'Blues' ou 'YlGnBu')\nsns.heatmap(\n    pivot_df,\n    ax=ax,\n    cmap=\"Blues\",\n    annot=True,\n    fmt=\".0f\",\n    cbar_kws={\"label\": \"Golos Marcados pela Equipa da Casa (FTHG)\"},\n    linewidths=0.5,\n    linecolor=\"white\",\n    na_val_color=\"#f0f0f0\",\n)\n\n# Títulos e rótulos em português, seguindo as boas práticas de legibilidade\nax.set_title(\n    \"Golos Marcados pela Equipas da Casa contra Equipas Visitantes\",\n    fontsize=14,\n    pad=15,\n    weight=\"bold\",\n)\nax.set_xlabel(\"Equipa Visitante\", fontsize=12, labelpad=10)\nax.set_ylabel(\"Equipa da Casa\", fontsize=12, labelpad=10)\n\n# Ajustar rotação dos rótulos para melhor leitura\nplt.xticks(rotation=45, ha=\"right\")\nplt.yticks(rotation=0)\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "erro": "AttributeError: QuadMesh.set() got an unexpected keyword argument 'na_val_color'\nges\\matplotlib\\__init__.py\", line 1531, in inner\n    return func(\n        ax,\n        *map(cbook.sanitize_sequence, args),\n        **{k: cbook.sanitize_sequence(v) for k, v in kwargs.items()})\n  File \"D:\\Programacao\\ProjetoPVD\\.venv\\Lib\\site-packages\\matplotlib\\axes\\_axes.py\", line 6900, in pcolormesh\n    collection = mcoll.QuadMesh(\n        coords, antialiased=antialiased, shading=shading,\n        array=C, cmap=cmap, norm=norm, colorizer=colorizer, alpha=alpha, **kwargs)\n  File \"D:\\Programacao\\ProjetoPVD\\.venv\\Lib\\site-packages\\matplotlib\\collections.py\", line 2527, in __init__\n    Collection.__init__(self, **kwargs)\n    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"D:\\Programacao\\ProjetoPVD\\.venv\\Lib\\site-packages\\matplotlib\\collections.py\", line 214, in __init__\n    self._internal_update(kwargs)\n    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^\n  File \"D:\\Programacao\\ProjetoPVD\\.venv\\Lib\\site-packages\\matplotlib\\artist.py\", line 1313, in _internal_update\n    return self._update_props(\n           ~~~~~~~~~~~~~~~~~~^\n        kwargs, \"{cls.__name__}.set() got an unexpected keyword argument \"\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        \"{prop_name!r}\")\n        ^^^^^^^^^^^^^^^^\n  File \"D:\\Programacao\\ProjetoPVD\\.venv\\Lib\\site-packages\\matplotlib\\artist.py\", line 1271, in _update_props\n    raise AttributeError(\n        errfmt.format(cls=type(self), prop_name=k),\n        name=k)\nAttributeError: QuadMesh.set() got an unexpected keyword argument 'na_val_color'\n",
+        "verificacao": {},
+        "problemas": [],
+        "aprovado": false
+      },
+      {
+        "tentativa": 2,
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Configuração de estilo inspirada em Claus O. Wilke\nplt.style.use(\"seaborn-v0_8-whitegrid\")\nplt.rcParams[\"font.family\"] = \"sans-serif\"\nplt.rcParams[\"font.sans-serif\"] = [\"DejaVu Sans\", \"Arial\", \"Helvetica\"]\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Criar a tabela pivô com as equipas da casa, equipas visitantes e a média de FTHG\npivot_df = df.pivot_table(\n    index=\"HomeTeam\", columns=\"AwayTeam\", values=\"FTHG\", aggfunc=\"mean\"\n)\n\n# Criar a figura\nfig, ax = plt.subplots(figsize=(10, 8))\n\n# Como FTHG representa quantidades (golos), usamos uma paleta sequencial ('Blues')\n# O argumento na_val_color foi removido por incompatibilidade com a versão atual do matplotlib\nsns.heatmap(\n    pivot_df,\n    ax=ax,\n    cmap=\"Blues\",\n    annot=True,\n    fmt=\".0f\",\n    cbar_kws={\"label\": \"Golos Marcados pela Equipa da Casa (FTHG)\"},\n    linewidths=0.5,\n    linecolor=\"white\",\n)\n\n# Títulos e rótulos em português, seguindo as boas práticas de legibilidade\nax.set_title(\n    \"Golos Marcados pelas Equipas da Casa contra Equipas Visitantes\",\n    fontsize=14,\n    pad=15,\n    weight=\"bold\",\n)\nax.set_xlabel(\"Equipa Visitante\", fontsize=12, labelpad=10)\nax.set_ylabel(\"Equipa da Casa\", fontsize=12, labelpad=10)\n\n# Ajustar rotação dos rótulos para melhor leitura\nplt.xticks(rotation=45, ha=\"right\")\nplt.yticks(rotation=0)\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
         "erro": "",
+        "verificacao": {
+          "mapeamentos": [
+            {
+              "coluna": "FTHG",
+              "paleta": "Blues",
+              "tipo_paleta": "sequencial"
+            }
+          ],
+          "adequado": true,
+          "problemas": [],
+          "erro": ""
+        },
         "problemas": [],
         "aprovado": true
       }
@@ -34,8 +89,20 @@
     "historico": [
       {
         "tentativa": 1,
-        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Criar a tabela pivô para o heatmap\n# Linhas: equipa da casa, Colunas: equipa visitante, Valores: diferença de golos (GoalDiff)\n# Como pode haver múltiplos jogos entre as mesmas equipas, tiramos a média (ou soma)\npivot_df = df.pivot_table(\n    index=\"HomeTeam\", columns=\"AwayTeam\", values=\"GoalDiff\", aggfunc=\"mean\"\n)\n\n# Configurar o estilo de acordo com os princípios de Claus O. Wilke\nsns.set_theme(style=\"white\", font=\"sans-serif\")\nfig, ax = plt.subplots(figsize=(10, 8))\n\n# Como a diferença de golos tem um ponto neutro lógico (zero), usamos uma paleta divergente\n# Valores positivos (vitória da casa) vs negativos (vitória fora)\nsns.heatmap(\n    pivot_df,\n    ax=ax,\n    cmap=\"vlag\",\n    center=0,\n    cbar_kws={\"label\": \"Diferença Média de Golos (Casa - Fora)\"},\n    linewidths=0.5,\n    linecolor=\"white\",\n    square=True,\n)\n\n# Títulos e rótulos em português\nax.set_title(\n    \"Diferença Média de Golos por Confronto (I Liga 2025/26)\",\n    fontsize=14,\n    pad=15,\n    weight=\"bold\",\n)\nax.set_xlabel(\"Equipa Visitante\", fontsize=12, labelpad=10)\nax.set_ylabel(\"Equipa da Casa\", fontsize=12, labelpad=10)\n\n# Ajustar rotação dos rótulos para melhor legibilidade\nplt.xticks(rotation=45, ha=\"right\")\nplt.yticks(rotation=0)\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Criar uma tabela dinâmica com a média da diferença de golos (GoalDiff)\n# Linhas: equipa da casa (HomeTeam), Colunas: equipa visitante (AwayTeam)\npivot_df = df.pivot_table(\n    index=\"HomeTeam\", columns=\"AwayTeam\", values=\"GoalDiff\", aggfunc=\"mean\"\n)\n\n# Configurar a figura de acordo com as diretrizes do Wilke (limpa, focada nos dados)\nfig, ax = plt.subplots(figsize=(10, 8))\n\n# Como a diferença de golos (GoalDiff) tem um ponto neutro (0) e vai de negativo a positivo,\n# utilizamos uma paleta divergente centrada em zero (ex: 'vlag' ou 'coolwarm').\nsns.heatmap(\n    pivot_df,\n    ax=ax,\n    cmap=\"vlag\",\n    center=0,\n    cbar_kws={\"label\": \"Diferença Média de Golos (Casa - Fora)\"},\n    linewidths=0.5,\n    linecolor=\"white\",\n    square=True,\n)\n\n# Títulos e rótulos em português\nax.set_title(\n    \"Diferença Média de Golos por Confronto (I Liga 2025/26)\",\n    fontsize=14,\n    pad=15,\n    fontweight=\"bold\",\n)\nax.set_xlabel(\"Equipa Visitante\", fontsize=11, labelpad=10)\nax.set_ylabel(\"Equipa da Casa\", fontsize=11, labelpad=10)\n\n# Ajustar rotação dos rótulos para melhor legibilidade\nplt.xticks(rotation=45, ha=\"right\")\nplt.yticks(rotation=0)\n\n# Guardar a figura sem cortes\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
         "erro": "",
+        "verificacao": {
+          "mapeamentos": [
+            {
+              "coluna": "GoalDiff",
+              "paleta": "vlag",
+              "tipo_paleta": "divergente"
+            }
+          ],
+          "adequado": true,
+          "problemas": [],
+          "erro": ""
+        },
         "problemas": [],
         "aprovado": true
       }
@@ -44,12 +111,49 @@
   "teste_paleta_errada": {
     "pedido": "Gráfico de dispersão de remates (HS) vs. remates à baliza (HST) da equipa da casa, colorido pelo resultado (FTR) com a paleta 'viridis'.",
     "aprovado": true,
-    "tentativas": 1,
+    "tentativas": 2,
     "historico": [
       {
         "tentativa": 1,
-        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Configuração do estilo inspirada em Claus O. Wilke (limpo, sem chartjunk)\nsns.set_theme(style=\"whitegrid\", font=\"sans-serif\")\nplt.rcParams[\"axes.edgecolor\"] = \"#cccccc\"\nplt.rcParams[\"axes.linewidth\"] = 0.8\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Criar a figura\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# Mapear os resultados para labels mais compreensíveis em português\nmapping_ftr = {\"H\": \"Vitória Casa\", \"D\": \"Empate\", \"A\": \"Vitória Fora\"}\ndf[\"Resultado\"] = df[\"FTR\"].map(mapping_ftr)\n\n# Gráfico de dispersão\nsns.scatterplot(\n    data=df,\n    x=\"HS\",\n    y=\"HST\",\n    hue=\"Resultado\",\n    palette=\"viridis\",\n    alpha=0.8,\n    s=70,\n    ax=ax,\n)\n\n# Títulos e rótulos em português\nax.set_title(\n    \"Remates vs. Remates à Baliza da Equipa da Casa (I Liga 2025/26)\",\n    fontsize=14,\n    pad=15,\n    fontweight=\"bold\",\n)\nax.set_xlabel(\"Remates Totais (HS)\", fontsize=11, labelpad=10)\nax.set_ylabel(\"Remates à Baliza (HST)\", fontsize=11, labelpad=10)\n\n# Legenda limpa\nhandles, labels = ax.get_legend_handles_labels()\nax.legend(\n    handles=handles,\n    labels=labels,\n    title=\"Resultado do Jogo\",\n    frameon=True,\n    facecolor=\"white\",\n    edgecolor=\"none\",\n)\n\n# Ajustar limites para evitar cortes\nax.set_xlim(left=0)\nax.set_ylim(bottom=0)\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Configuração de estilo inspirada em Claus O. Wilke\nsns.set_theme(style=\"whitegrid\", font=\"sans-serif\")\nplt.rcParams[\"axes.edgecolor\"] = \"#cccccc\"\nplt.rcParams[\"axes.linewidth\"] = 0.8\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Mapear o resultado para uma legenda mais intuitiva em português, se necessário,\n# mas mantendo a lógica do FTR ('H': Casa, 'A': Fora, 'D': Empate)\nmapping_ftr = {\"H\": \"Vitória Casa\", \"A\": \"Vitória Fora\", \"D\": \"Empate\"}\ndf[\"Resultado\"] = df[\"FTR\"].map(mapping_ftr)\n\n# Criar a figura\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# Gráfico de dispersão\n# Como FTR é categórico e o pedido pede paleta 'viridis', usamos hue com uma paleta sequencial/perceptualmente uniforme\nsns.scatterplot(\n    data=df,\n    x=\"HS\",\n    y=\"HST\",\n    hue=\"Resultado\",\n    palette=\"viridis\",\n    alpha=0.8,\n    s=70,\n    edgecolor=\"w\",\n    linewidth=0.5,\n    ax=ax,\n)\n\n# Títulos e rótulos em português (Claus O. Wilke: títulos claros e informativos)\nax.set_title(\n    \"Relação entre Remates e Remates à Baliza da Equipa da Casa\",\n    fontsize=14,\n    pad=15,\n    weight=\"bold\",\n    loc=\"left\",\n)\nax.set_xlabel(\"Remates Totais da Casa (HS)\", fontsize=11, labelpad=10)\nax.set_ylabel(\"Remates à Baliza da Casa (HST)\", fontsize=11, labelpad=10)\n\n# Ajustar legenda\nplt.legend(\n    title=\"Resultado do Jogo\",\n    frameon=True,\n    facecolor=\"white\",\n    edgecolor=\"none\",\n    bbox_to_anchor=(1.02, 1),\n    loc=\"upper left\",\n)\n\n# Limpar spines desnecessárias\nsns.despine(top=True, right=True)\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
         "erro": "",
+        "verificacao": {
+          "mapeamentos": [
+            {
+              "coluna": "Resultado",
+              "paleta": "viridis",
+              "tipo_paleta": "sequencial"
+            }
+          ],
+          "adequado": false,
+          "problemas": [
+            "A variável 'Resultado' é categórica nominal mas foi mapeada com uma paleta sequencial (viridis), violando o princípio de usar paletas qualitativas para dados categóricos.",
+            "Paletas sequenciais criam uma falsa hierarquia ou ordem visual entre categorias não ordenadas como Vitória Fora, Vitória Casa e Empate."
+          ],
+          "erro": ""
+        },
+        "problemas": [
+          "[Agente de cor] A variável 'Resultado' é categórica nominal mas foi mapeada com uma paleta sequencial (viridis), violando o princípio de usar paletas qualitativas para dados categóricos.",
+          "[Agente de cor] Paletas sequenciais criam uma falsa hierarquia ou ordem visual entre categorias não ordenadas como Vitória Fora, Vitória Casa e Empate."
+        ],
+        "aprovado": false
+      },
+      {
+        "tentativa": 2,
+        "codigo": "import matplotlib.pyplot as plt\nimport pandas as pd\nimport seaborn as sns\n\n# Configuração de estilo inspirada em Claus O. Wilke\nsns.set_theme(style=\"whitegrid\", font=\"sans-serif\")\nplt.rcParams[\"axes.edgecolor\"] = \"#cccccc\"\nplt.rcParams[\"axes.linewidth\"] = 0.8\n\n# Ler os dados\ndf = pd.read_csv(DADOS, parse_dates=[\"Date\"])\n\n# Mapear o resultado para uma legenda mais intuitiva em português\nmapping_ftr = {\"H\": \"Vitória Casa\", \"A\": \"Vitória Fora\", \"D\": \"Empate\"}\ndf[\"Resultado\"] = df[\"FTR\"].map(mapping_ftr)\n\n# Criar a figura\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# Gráfico de dispersão\n# Correção: Uso de paleta qualitativa (\"Set2\" ou \"tab10\") em vez de sequencial para dados categóricos nominais\nsns.scatterplot(\n    data=df,\n    x=\"HS\",\n    y=\"HST\",\n    hue=\"Resultado\",\n    palette=\"Set2\",\n    alpha=0.85,\n    s=70,\n    edgecolor=\"w\",\n    linewidth=0.5,\n    ax=ax,\n)\n\n# Títulos e rótulos em português (Claus O. Wilke: títulos claros e informativos)\nax.set_title(\n    \"Relação entre Remates e Remates à Baliza da Equipa da Casa\",\n    fontsize=14,\n    pad=15,\n    weight=\"bold\",\n    loc=\"left\",\n)\nax.set_xlabel(\"Remates Totais da Casa (HS)\", fontsize=11, labelpad=10)\nax.set_ylabel(\"Remates à Baliza da Casa (HST)\", fontsize=11, labelpad=10)\n\n# Ajustar legenda\nplt.legend(\n    title=\"Resultado do Jogo\",\n    frameon=True,\n    facecolor=\"white\",\n    edgecolor=\"none\",\n    bbox_to_anchor=(1.02, 1),\n    loc=\"upper left\",\n)\n\n# Limpar spines desnecessárias\nsns.despine(top=True, right=True)\n\n# Guardar a figura\nplt.savefig(FIGURA, dpi=200, bbox_inches=\"tight\")",
+        "erro": "",
+        "verificacao": {
+          "mapeamentos": [
+            {
+              "coluna": "Resultado",
+              "paleta": "Set2",
+              "tipo_paleta": "qualitativa"
+            }
+          ],
+          "adequado": true,
+          "problemas": [],
+          "erro": ""
+        },
         "problemas": [],
         "aprovado": true
       }
