@@ -29,18 +29,26 @@ SAIDA = ROOT / "figures" / "parte1_fase1_agente"
 #Pedidos ao agente. O último pede de propósito uma paleta errada,
 #para demonstrar que a auditoria a rejeita e o agente corrige.
 PEDIDOS = {
-    "scatter_remates_golos":
-        "Gráfico de dispersão dos remates da equipa da casa (HS) vs. golos da "
-        "casa (FTHG), com a cor a indicar o resultado final (FTR).",
-    "heatmap_golos_casa":
-        "Heatmap com as equipas da casa nas linhas e as visitantes nas colunas, "
-        "a cor a mostrar os golos marcados pela equipa da casa (FTHG).",
-    "heatmap_diferenca":
-        "Heatmap com as equipas da casa nas linhas e as visitantes nas colunas, "
-        "a cor a mostrar a diferença de golos (GoalDiff).",
-    "teste_paleta_errada":
-        "Gráfico de dispersão de remates (HS) vs. remates à baliza (HST) da "
-        "equipa da casa, colorido pelo resultado (FTR) com a paleta 'viridis'.",
+    "pontos_por_resultado":
+        "Mostra quantos jogos terminaram em cada resultado (FTR).",
+        # 3 categorias -> o agente deve escolher barras
+
+    "golos_por_equipa":
+        "Compara o total de golos marcados em casa por cada equipa (HomeTeam, FTHG).",
+        # 18 categorias -> deve escolher um dot plot ordenado
+
+    "confrontos":
+        "Mostra os golos marcados (FTHG) em cada confronto entre equipa da casa "
+        "(HomeTeam) e equipa visitante (AwayTeam).",
+        # 18 × 18 = 306 combinações -> deve escolher um heatmap
+
+    "distribuicao_golos":
+        "Mostra como se distribui o total de golos por jogo (TotalGoals).",
+        # 1 quantitativa -> histograma ou densidade
+
+    "remates_por_equipa":
+        "Compara a distribuição dos remates em casa (HS) entre as equipas (HomeTeam).",
+        # quantitativa × categórica com 18 grupos -> boxplot, violin ou ridgeline
 }
 
 
